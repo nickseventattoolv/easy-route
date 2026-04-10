@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>EasyRoute</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="EasyRoute">
+  <meta name="theme-color" id="metaTheme" content="#4A90D9">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --accent:#4A90D9;--accent-dark:#3672B9;--accent-light:#EBF4FF;--accent-glow:rgba(74,144,217,0.15);
+      --pink:#E8567F;--pink-dark:#D14470;--pink-light:#FFF0F3;--pink-glow:rgba(232,86,127,0.15);
+      --bg:#F5F6F8;--card:#FFF;--text:#1A1D23;--text-mid:#555D6B;--text-light:#9BA3B0;
+      --border:#E4E7EC;--green:#2EAA8A;--red:#E05252;
+      --shadow:0 2px 12px rgba(0,0,0,0.06);--shadow-lg:0 8px 32px rgba(0,0,0,0.10);
+    }
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);
+      height:100dvh;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+
+    .header{padding:14px 20px;display:flex;align-items:center;gap:12px;color:#fff;z-index:1001;
+      transition:background .35s,box-shadow .35s}
+    .header.mode-default{background:var(--accent);box-shadow:0 2px 10px rgba(74,144,217,0.25)}
+    .header.mode-gf{background:var(--pink);box-shadow:0 2px 10px rgba(232,86,127,0.25)}
+    .header-icon{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,0.2);
+      display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .header-icon svg{width:20px;height:20px;fill:#fff}
+    .header h1{font-size:17px;font-weight:800;letter-spacing:-.3px}
+    .header .tagline{font-size:11px;opacity:.8;font-weight:500;margin-top:1px}
+
+    .panel{background:var(--card);padding:14px 16px;border-bottom:1px solid var(--border);z-index:1000}
+    .search-row{display:flex;gap:8px;align-items:stretch}
+    .search-dots{display:flex;flex-direction:column;align-items:center;padding:12px 0;width:18px;flex-shrink:0}
+    .s-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    .s-dot.a{background:var(--green);border:2px solid #239B7B}
+    .s-dot.b{background:var(--red);border:2px solid #C94545}
+    .s-line{width:2px;flex:1;background:linear-gradient(var(--green),var(--red));opacity:.35;margin:3px 0;border-radius:1px}
+    .search-fields{flex:1;display:flex;flex-direction:column;gap:6px}
+    .field-wrap{position:relative}
+    .field{width:100%;display:flex;align-items:center;background:var(--bg);border:1.5px solid var(--border);
+      border-radius:10px;transition:all .2s;overflow:hidden}
+    .field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow);background:#fff}
+    .mode-gf ~ .panel .field:focus-within{border-color:var(--pink);box-shadow:0 0 0 3px var(--pink-glow)}
+    .field input{flex:1;padding:11px 12px;border:none;background:transparent;font-size:14px;
+      font-family:inherit;color:var(--text);outline:none}
+    .field input::placeholder{color:var(--text-light)}
+    .fbtn{padding:6px 8px;background:none;border:none;cursor:pointer;color:var(--text-light);
+      display:flex;align-items:center;transition:color .15s}
+    .fbtn:hover{color:var(--red)}
+    .fbtn svg{width:16px;height:16px}
+    .loc-btn{padding:6px 8px;background:none;border:none;cursor:pointer;color:var(--accent);
+      display:flex;align-items:center;transition:color .15s}
+    .loc-btn:hover{color:var(--accent-dark)}
+    .loc-btn svg{width:18px;height:18px}
+    .swap-btn{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:var(--card);
+      cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-mid);
+      transition:all .2s;align-self:center;flex-shrink:0}
+    .swap-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+    .swap-btn svg{width:16px;height:16px}
+
+    /* Google Places dropdown override */
+    .pac-container{border-radius:10px!important;border:1px solid var(--border)!important;
+      box-shadow:var(--shadow-lg)!important;margin-top:4px!important;font-family:'Inter',system-ui,sans-serif!important}
+    .pac-item{padding:10px 14px!important;font-size:13.5px!important;cursor:pointer!important;
+      border-bottom:1px solid #F2F3F5!important}
+    .pac-item:hover{background:var(--bg)!important}
+    .pac-item-query{font-size:13.5px!important;font-weight:600!important;color:var(--text)!important}
+    .pac-matched{font-weight:700!important}
+    .pac-icon{margin-top:2px!important}
+
+    .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+    .chip{display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:20px;
+      border:1.5px solid var(--border);background:var(--card);font-size:12px;font-weight:600;
+      font-family:inherit;cursor:pointer;transition:all .2s;color:var(--text-mid);user-select:none}
+    .chip.on{border-color:var(--accent);background:var(--accent-light);color:var(--accent-dark)}
+    .mode-gf ~ .panel .chip.on{border-color:var(--pink);background:var(--pink-light);color:var(--pink-dark)}
+    .chip-check{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--border);
+      display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .chip.on .chip-check{border-color:var(--accent);background:var(--accent)}
+    .mode-gf ~ .panel .chip.on .chip-check{border-color:var(--pink);background:var(--pink)}
+    .chip-check svg{width:10px;height:10px;fill:#fff;opacity:0;transition:opacity .15s}
+    .chip.on .chip-check svg{opacity:1}
+
+    .go-btn{width:100%;margin-top:10px;padding:13px;color:#fff;border:none;border-radius:10px;
+      font-size:14.5px;font-weight:700;font-family:inherit;cursor:pointer;
+      transition:transform .1s,background .35s;letter-spacing:.1px}
+    .go-btn.style-default{background:var(--accent);box-shadow:0 3px 12px rgba(74,144,217,0.25)}
+    .go-btn.style-gf{background:var(--pink);box-shadow:0 3px 12px rgba(232,86,127,0.25)}
+    .go-btn:active{transform:scale(.98)}
+    .go-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+    #map{flex:1;z-index:1}
+
+    /* Mobile: sidebar is not a sidebar, it stacks vertically */
+    @media(max-width:1023px){
+      .app-sidebar{display:contents}
+      .app-main{flex:1;display:flex;flex-direction:column;position:relative}
+    }
+
+    .recenter-btn{position:absolute;bottom:90px;right:14px;z-index:999;width:40px;height:40px;
+      border-radius:10px;background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);
+      cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-mid);transition:all .2s}
+    .recenter-btn:hover{color:var(--accent);border-color:var(--accent)}
+    .recenter-btn svg{width:20px;height:20px}
+    .recenter-btn.tracking{color:var(--accent);border-color:var(--accent);background:var(--accent-light)}
+
+    .route-cards{display:none;background:var(--card);border-top:1px solid var(--border);z-index:1000;
+      overflow-x:auto;-webkit-overflow-scrolling:touch;padding:10px 14px;gap:8px;
+      box-shadow:0 -2px 12px rgba(0,0,0,0.05)}
+    .route-cards.open{display:flex}
+    .rcard{flex-shrink:0;min-width:150px;padding:10px 12px;border-radius:10px;border:2px solid var(--border);
+      cursor:pointer;transition:all .2s}
+    .rcard:hover{border-color:#CBD5E0}
+    .rcard.sel{border-color:var(--accent);background:var(--accent-light)}
+    .rcard.sel.gf{border-color:var(--pink);background:var(--pink-light)}
+    .rbadge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:9.5px;font-weight:700;
+      text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
+    .rb-rec{background:var(--pink-light);color:var(--pink-dark)}
+    .rb-fast{background:#EAFAF5;color:#1E7A62}
+    .rb-short{background:var(--accent-light);color:#2B6CB0}
+    .rb-alt{background:#FFF5EB;color:#B85C1F}
+    .rcard .rtime{font-size:20px;font-weight:800;line-height:1.1}
+    .rcard .rdist{font-size:12.5px;color:var(--text-mid);font-weight:500;margin-top:2px}
+    .rcard .rdesc{font-size:10.5px;color:var(--text-light);margin-top:3px;line-height:1.3}
+    .nav-link{display:flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;
+      padding:10px 16px;color:#fff;border:none;border-radius:10px;
+      font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;
+      white-space:nowrap;text-decoration:none;align-self:center;transition:background .35s}
+    .nav-link.def{background:var(--accent);box-shadow:0 3px 10px rgba(74,144,217,0.25)}
+    .nav-link.gf{background:var(--pink);box-shadow:0 3px 10px rgba(232,86,127,0.25)}
+    .nav-link svg{width:14px;height:14px}
+
+    .loader{display:none;position:absolute;inset:0;background:rgba(255,255,255,0.85);z-index:1500;
+      align-items:center;justify-content:center;flex-direction:column;gap:10px}
+    .loader.on{display:flex}
+    .lspin{width:36px;height:36px;border:3.5px solid var(--border);border-top-color:var(--accent);
+      border-radius:50%;animation:spin .65s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader p{font-size:13px;color:var(--text-mid);font-weight:600}
+    .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);
+      border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:5px}
+
+    /* ===== MOBILE SMALL (< 380px) ===== */
+    @media(max-width:379px){
+      .header{padding:10px 14px;gap:8px}
+      .header h1{font-size:15px}
+      .header .tagline{font-size:10px}
+      .header-icon{width:30px;height:30px;border-radius:8px}
+      .header-icon svg{width:17px;height:17px}
+      .panel{padding:10px 12px}
+      .field input{padding:9px 10px;font-size:13px}
+      .chip{padding:6px 9px;font-size:11px}
+      .go-btn{padding:11px;font-size:13.5px}
+      .rcard{min-width:130px;padding:8px 10px}
+      .rcard .rtime{font-size:17px}
+      .rcard .rdist{font-size:11.5px}
+      .rcard .rdesc{font-size:10px}
+      .route-cards{padding:8px 10px;gap:6px}
+    }
+
+    /* ===== MOBILE (380-520px) â default styles above handle this ===== */
+
+    /* ===== MOBILE: better touch targets ===== */
+    @media(max-width:520px){
+      .fbtn{padding:8px 10px;min-width:36px;min-height:36px}
+      .loc-btn{padding:8px 10px;min-width:36px;min-height:36px}
+      .swap-btn{width:38px;height:38px}
+      .pac-item{padding:12px 14px!important;min-height:48px!important}
+      .recenter-btn{width:44px;height:44px;bottom:16px;right:12px}
+      .nav-link{padding:12px 18px;font-size:13px}
+    }
+
+    /* ===== TABLET (520-1024px) ===== */
+    @media(min-width:520px) and (max-width:1023px){
+      body{max-width:560px;margin:0 auto;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+      .header{padding:16px 24px}
+      .panel{padding:16px 20px}
+      .field input{padding:12px 14px;font-size:15px}
+      .go-btn{padding:14px;font-size:15px}
+    }
+
+    /* ===== DESKTOP (1024px+) â side-by-side layout ===== */
+    @media(min-width:1024px){
+      body{flex-direction:row;max-width:100%}
+      .app-sidebar{width:400px;min-width:400px;max-width:400px;height:100dvh;display:flex;
+        flex-direction:column;border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;
+        box-shadow:2px 0 16px rgba(0,0,0,0.04)}
+      .app-main{flex:1;display:flex;flex-direction:column;position:relative;height:100dvh}
+      .header{padding:18px 24px;gap:14px}
+      .header h1{font-size:19px}
+      .header .tagline{font-size:12px}
+      .header-icon{width:38px;height:38px}
+      .panel{padding:18px 22px}
+      .field input{padding:13px 16px;font-size:15px}
+      .field{border-radius:12px}
+      .chips{gap:8px;margin-top:12px}
+      .chip{padding:8px 14px;font-size:13px;border-radius:22px}
+      .go-btn{margin-top:14px;padding:15px;font-size:15px;border-radius:12px}
+      .route-cards{flex-direction:column;overflow-x:visible;overflow-y:auto;padding:14px 22px;gap:10px;
+        border-top:1px solid var(--border);flex:1}
+      .route-cards.open{display:flex}
+      .rcard{min-width:unset;width:100%}
+      .rcard .rtime{font-size:22px}
+      .nav-link{width:100%;padding:14px;font-size:14px;border-radius:12px;justify-content:center}
+      .recenter-btn{bottom:20px;right:20px;width:44px;height:44px}
+      #map{flex:1;height:100%}
+      .pac-container{font-size:14px!important}
+      .pac-item{padding:12px 16px!important}
+    }
+
+    /* ===== WIDE DESKTOP (1440px+) ===== */
+    @media(min-width:1440px){
+      .app-sidebar{width:440px;min-width:440px;max-width:440px}
+      .header{padding:20px 28px}
+      .panel{padding:20px 26px}
+    }
+
+    /* Safe area for notched phones */
+    @supports(padding-top:env(safe-area-inset-top)){
+      .header{padding-top:calc(14px + env(safe-area-inset-top))}
+      .route-cards{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-sidebar" id="sidebar">
+<div class="header mode-default" id="appHeader">
+  <div class="header-icon" id="headerIcon">
+    <svg id="iconDefault" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+    <svg id="iconGf" viewBox="0 0 24 24" style="display:none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+  </div>
+  <div>
+    <h1 id="headerTitle">EasyRoute</h1>
+    <div class="tagline" id="headerTagline">Find the best way to get there</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="search-row">
+    <div class="search-dots"><div class="s-dot a"></div><div class="s-line"></div><div class="s-dot b"></div></div>
+    <div class="search-fields">
+      <div class="field-wrap">
+        <div class="field">
+          <input type="text" id="startInput" placeholder="Starting point" autocomplete="off"/>
+          <button class="loc-btn" onclick="useMyLocation()" title="Use my location">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/></svg>
+          </button>
+          <button class="fbtn" onclick="clearField('start')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+      <div class="field-wrap">
+        <div class="field">
+          <input type="text" id="endInput" placeholder="Search places, restaurants, addresses..." autocomplete="off"/>
+          <button class="fbtn" onclick="clearField('end')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <button class="swap-btn" onclick="swapLocations()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 3 7 21"/><polyline points="4 6 7 3 10 6"/><polyline points="17 21 17 3"/><polyline points="14 18 17 21 20 18"/></svg>
+    </button>
+  </div>
+
+  <div class="chips">
+    <button class="chip on" id="chipMain" onclick="toggleChip('mainRoads',this)">
+      <span class="chip-check"><svg viewBox="0 0 10 10"><polyline points="1.5 5.5 3.8 7.8 8.5 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      Main Roads
+    </button>
+    <button class="chip" id="chipHwy" onclick="toggleChip('avoidHighways',this)">
+      <span class="chip-check"><svg viewBox="0 0 10 10"><polyline points="1.5 5.5 3.8 7.8 8.5 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      Avoid Highways
+    </button>
+    <button class="chip" id="chipToll" onclick="toggleChip('avoidTolls',this)">
+      <span class="chip-check"><svg viewBox="0 0 10 10"><polyline points="1.5 5.5 3.8 7.8 8.5 2.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      No Tolls
+    </button>
+  </div>
+
+  <button class="go-btn style-default" id="goBtn" onclick="findRoutes()">Find Routes</button>
+</div>
+
+<div class="route-cards" id="routeCards"></div>
+</div><!-- end sidebar -->
+
+<div class="app-main" id="mainArea">
+  <div id="map" style="flex:1"></div>
+  <button class="recenter-btn" id="recenterBtn" onclick="recenter()" title="Center on my location">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m10-10h-4M6 12H2"/>
+    </svg>
+  </button>
+  <div class="loader" id="loader"><div class="lspin"></div><p>Finding the best routes...</p></div>
+</div><!-- end main -->
+
+<script>
+// ====== STATE ======
+let startPlace=null,endPlace=null,startName='',endName='';
+let map,directionsService,directionsRenderers=[];
+let myPos=null,gpsMarker=null,gpsCircle=null,watchId=null,tracking=true;
+let currentRoutes=[],selectedIdx=0;
+const prefs={mainRoads:true,avoidHighways:false,avoidTolls:false};
+
+// Route colors
+const COLORS={rec:'#E8567F',fast:'#2EAA8A',short:'#4299E1',alt:'#ED8936',def:'#4A90D9'};
+
+// ====== INIT MAP ======
+function initMap(){
+  const vegas={lat:36.1699,lng:-115.1398};
+
+  map=new google.maps.Map(document.getElementById('map'),{
+    center:vegas,zoom:12,
+    disableDefaultUI:true,
+    zoomControl:true,
+    zoomControlOptions:{position:google.maps.ControlPosition.RIGHT_BOTTOM},
+    mapId:'girlfriend_mode_map',
+    gestureHandling:'greedy',
+    styles:[
+      {featureType:'poi',elementType:'labels',stylers:[{visibility:'simplified'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]}
+    ]
+  });
+
+  directionsService=new google.maps.DirectionsService();
+
+  // Setup Places Autocomplete on both inputs
+  setupAutocomplete('startInput','start');
+  setupAutocomplete('endInput','end');
+
+  // Start GPS
+  startGPS();
+}
+
+// ====== PLACES AUTOCOMPLETE ======
+function setupAutocomplete(inputId,which){
+  const input=document.getElementById(inputId);
+  const ac=new google.maps.places.Autocomplete(input,{
+    componentRestrictions:{country:'us'},
+    fields:['geometry','name','formatted_address','place_id'],
+    // Bias to Las Vegas
+    bounds:new google.maps.LatLngBounds(
+      {lat:35.9,lng:-115.5},
+      {lat:36.4,lng:-114.8}
+    )
+  });
+
+  // Strict bias to Vegas area but allow results outside
+  ac.setOptions({strictBounds:false});
+
+  ac.addListener('place_changed',()=>{
+    const place=ac.getPlace();
+    if(!place.geometry){return}
+    const loc=place.geometry.location;
+    if(which==='start'){
+      startPlace={lat:loc.lat(),lng:loc.lng()};
+      startName=place.name||place.formatted_address||'Start';
+    }else{
+      endPlace={lat:loc.lat(),lng:loc.lng()};
+      endName=place.name||place.formatted_address||'Destination';
+    }
+    // Auto-focus next field
+    if(which==='start'&&!endPlace){
+      document.getElementById('endInput').focus();
+    }
+    // Auto-search if both are filled
+    if(startPlace&&endPlace){
+      findRoutes();
+    }
+  });
+}
+
+// ====== GPS TRACKING ======
+function startGPS(){
+  if(!navigator.geolocation)return;
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    const lat=pos.coords.latitude,lng=pos.coords.longitude,acc=pos.coords.accuracy;
+    myPos={lat,lng};
+
+    if(!gpsMarker){
+      gpsCircle=new google.maps.Circle({
+        map,center:myPos,radius:acc,
+        fillColor:'#4A90D9',fillOpacity:0.08,
+        strokeColor:'#4A90D9',strokeOpacity:0.2,strokeWeight:1
+      });
+      gpsMarker=new google.maps.Marker({
+        map,position:myPos,zIndex:999,
+        icon:{
+          path:google.maps.SymbolPath.CIRCLE,scale:8,
+          fillColor:'#4A90D9',fillOpacity:1,
+          strokeColor:'#fff',strokeWeight:3
+        }
+      });
+      // Center on user if no route displayed
+      if(!currentRoutes.length){map.setCenter(myPos);map.setZoom(15);tracking=true;updateRecenterBtn()}
+    }else{
+      gpsMarker.setPosition(myPos);
+      gpsCircle.setCenter(myPos);
+      gpsCircle.setRadius(acc);
+    }
+    if(tracking&&!currentRoutes.length)map.panTo(myPos);
+  },err=>{console.warn('GPS:',err.message)},
+  {enableHighAccuracy:true,maximumAge:3000,timeout:10000});
+}
+
+function recenter(){
+  if(!myPos)return;
+  tracking=!tracking;
+  if(tracking){map.setCenter(myPos);map.setZoom(16)}
+  updateRecenterBtn();
+}
+function updateRecenterBtn(){document.getElementById('recenterBtn').classList.toggle('tracking',tracking)}
+
+// ====== USE MY LOCATION ======
+function useMyLocation(){
+  const input=document.getElementById('startInput');
+  if(myPos){
+    startPlace={...myPos};startName='My Location';
+    // Reverse geocode for nice name
+    const geocoder=new google.maps.Geocoder();
+    geocoder.geocode({location:myPos},(results,status)=>{
+      if(status==='OK'&&results[0]){
+        input.value=results[0].formatted_address;
+        startName=results[0].formatted_address.split(',')[0];
+      }else{
+        input.value='My Location';
+      }
+    });
+    if(!endPlace)document.getElementById('endInput').focus();
+    return;
+  }
+  input.value='Getting location...';input.disabled=true;
+  navigator.geolocation.getCurrentPosition(pos=>{
+    myPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    startPlace={...myPos};startName='My Location';
+    const geocoder=new google.maps.Geocoder();
+    geocoder.geocode({location:myPos},(results,status)=>{
+      input.disabled=false;
+      if(status==='OK'&&results[0]){
+        input.value=results[0].formatted_address;
+        startName=results[0].formatted_address.split(',')[0];
+      }else{input.value='My Location'}
+    });
+    if(!endPlace)document.getElementById('endInput').focus();
+  },()=>{input.value='';input.disabled=false;alert('Could not get location. Please enable location access.')},
+  {enableHighAccuracy:true,timeout:10000});
+}
+
+// ====== HELPERS ======
+function clearField(w){
+  const input=document.getElementById(w+'Input');input.value='';
+  if(w==='start'){startPlace=null;startName=''}else{endPlace=null;endName=''}
+  input.focus();
+}
+function swapLocations(){
+  [startPlace,endPlace]=[endPlace,startPlace];[startName,endName]=[endName,startName];
+  const a=document.getElementById('startInput'),b=document.getElementById('endInput');
+  [a.value,b.value]=[b.value,a.value];
+}
+function toggleChip(key,el){
+  prefs[key]=!prefs[key];el.classList.toggle('on',prefs[key]);
+  if(key==='mainRoads')updateBranding();
+}
+
+// ====== BRANDING ======
+function updateBranding(){
+  const h=document.getElementById('appHeader'),t=document.getElementById('headerTitle'),
+    tl=document.getElementById('headerTagline'),btn=document.getElementById('goBtn'),
+    iDef=document.getElementById('iconDefault'),iGf=document.getElementById('iconGf'),
+    mt=document.getElementById('metaTheme');
+  if(prefs.mainRoads){
+    h.className='header mode-gf';iDef.style.display='none';iGf.style.display='';
+    t.textContent='Girlfriend Mode';tl.textContent='No small roads, no sketchy turns, no stress';
+    btn.className='go-btn style-gf';btn.textContent='Find Safe Routes';
+    mt.content='#E8567F';document.title='Girlfriend Mode';
+  }else{
+    h.className='header mode-default';iDef.style.display='';iGf.style.display='none';
+    t.textContent='EasyRoute';tl.textContent='Find the best way to get there';
+    btn.className='go-btn style-default';btn.textContent='Find Routes';
+    mt.content='#4A90D9';document.title='EasyRoute';
+  }
+}
+
+// ====== FORMAT HELPERS ======
+function fmtTime(secs){const m=Math.round(secs/60);return m>=60?Math.floor(m/60)+'h '+(m%60)+'m':m+' min'}
+function fmtDist(meters){const mi=meters/1609.34;return mi>=1?mi.toFixed(1)+' mi':Math.round(meters*3.281)+' ft'}
+
+// ====== ANALYZE ROUTE (for main road scoring) ======
+function scoreRoute(route){
+  const leg=route.legs[0];
+  let shortTurns=0,longDist=0,totalDist=leg.distance.value;
+  leg.steps.forEach(step=>{
+    const d=step.distance.value;
+    if(d>500)longDist+=d;
+    // Count turns on short segments
+    if(step.maneuver&&(step.maneuver.includes('turn-left')||step.maneuver.includes('turn-right'))&&d<300){
+      shortTurns++;
+    }
+  });
+  const mainPct=totalDist>0?Math.round(longDist/totalDist*100):0;
+  const score=(longDist/Math.max(totalDist,1))*100-(shortTurns*8);
+  return{score,mainPct,shortTurns};
+}
+
+// ====== FIND ROUTES ======
+async function findRoutes(){
+  if(!startPlace||!endPlace){alert('Pick a start and destination first.');return}
+  const btn=document.getElementById('goBtn'),ld=document.getElementById('loader');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Searching...';ld.classList.add('on');
+  tracking=false;updateRecenterBtn();
+
+  // Clear old
+  directionsRenderers.forEach(r=>r.setMap(null));
+  directionsRenderers=[];
+  document.getElementById('routeCards').classList.remove('open');
+  currentRoutes=[];
+
+  try{
+    const request={
+      origin:startPlace,
+      destination:endPlace,
+      travelMode:'DRIVING',
+      provideRouteAlternatives:true,
+      avoidHighways:prefs.avoidHighways,
+      avoidTolls:prefs.avoidTolls
+    };
+
+    const result=await new Promise((resolve,reject)=>{
+      directionsService.route(request,(res,status)=>{
+        if(status==='OK')resolve(res);
+        else reject(new Error('Directions failed: '+status));
+      });
+    });
+
+    if(!result.routes||!result.routes.length){alert('No routes found.');return}
+
+    // Analyze and label routes
+    const analyzed=result.routes.map((r,i)=>{
+      const leg=r.legs[0];
+      const s=scoreRoute(r);
+      return{route:r,idx:i,duration:leg.duration.value,distance:leg.distance.value,
+        durationText:leg.duration.text,distanceText:leg.distance.text,
+        score:s.score,mainPct:s.mainPct,shortTurns:s.shortTurns,summary:r.summary};
+    });
+
+    const byMain=[...analyzed].sort((a,b)=>b.score-a.score);
+    const byTime=[...analyzed].sort((a,b)=>a.duration-b.duration);
+    const byDist=[...analyzed].sort((a,b)=>a.distance-b.distance);
+
+    const labeled=[];const used=new Set();
+    const gf=prefs.mainRoads;
+
+    if(gf){
+      const b=byMain[0];
+      labeled.push({...b,label:'Recommended',badge:'rb-rec',
+        desc:`${b.mainPct}% main roads Â· ${b.shortTurns} tricky turns`,
+        color:COLORS.rec});
+      used.add(b.idx);
+    }
+
+    const fast=byTime.find(r=>!used.has(r.idx))||byTime[0];
+    if(!used.has(fast.idx)){
+      labeled.push({...fast,label:'Fastest',badge:'rb-fast',desc:`via ${fast.summary}`,color:COLORS.fast});
+      used.add(fast.idx);
+    }
+
+    const short=byDist.find(r=>!used.has(r.idx));
+    if(short){
+      labeled.push({...short,label:'Shortest',badge:'rb-short',desc:`via ${short.summary}`,color:COLORS.short});
+      used.add(short.idx);
+    }
+
+    analyzed.forEach(r=>{
+      if(!used.has(r.idx)){
+        labeled.push({...r,label:'Alternative',badge:'rb-alt',desc:`via ${r.summary}`,color:COLORS.alt});
+      }
+    });
+
+    currentRoutes=labeled;
+    selectedIdx=0;
+
+    // Render routes on map
+    renderRoutes(result);
+    buildCards();
+
+  }catch(e){
+    console.error(e);alert('Could not find routes. Please try different locations.');
+  }finally{
+    btn.disabled=false;
+    btn.textContent=prefs.mainRoads?'Find Safe Routes':'Find Routes';
+    ld.classList.remove('on');
+  }
+}
+
+function renderRoutes(directionsResult){
+  directionsRenderers.forEach(r=>r.setMap(null));
+  directionsRenderers=[];
+
+  // Draw non-selected routes first (faded)
+  currentRoutes.forEach((r,i)=>{
+    if(i===selectedIdx)return;
+    const renderer=new google.maps.DirectionsRenderer({
+      map,directions:directionsResult,routeIndex:r.idx,
+      polylineOptions:{strokeColor:r.color,strokeWeight:5,strokeOpacity:0.3},
+      suppressMarkers:true,suppressInfoWindows:true,preserveViewport:i>0
+    });
+    renderer._routeCardIdx=i;
+    google.maps.event.addListener(renderer,'click',()=>selectRoute(i,directionsResult));
+    directionsRenderers.push(renderer);
+  });
+
+  // Draw selected route on top (solid)
+  const sel=currentRoutes[selectedIdx];
+  const mainRenderer=new google.maps.DirectionsRenderer({
+    map,directions:directionsResult,routeIndex:sel.idx,
+    polylineOptions:{strokeColor:sel.color,strokeWeight:6,strokeOpacity:0.9},
+    suppressMarkers:false,suppressInfoWindows:true,preserveViewport:false
+  });
+  directionsRenderers.push(mainRenderer);
+
+  // Store result for re-rendering
+  map._lastDirectionsResult=directionsResult;
+}
+
+function selectRoute(i,directionsResult){
+  selectedIdx=i;
+  renderRoutes(directionsResult||map._lastDirectionsResult);
+  document.querySelectorAll('.rcard').forEach((c,j)=>c.classList.toggle('sel',j===i));
+}
+
+function buildCards(){
+  const box=document.getElementById('routeCards');box.innerHTML='';
+  const gf=prefs.mainRoads;
+
+  currentRoutes.forEach((r,i)=>{
+    const card=document.createElement('div');
+    card.className='rcard'+(i===0?' sel':'')+(gf&&i===0?' gf':'');
+    card.innerHTML=`<div class="rbadge ${r.badge}">${r.label}</div>
+      <div class="rtime">${r.durationText}</div>
+      <div class="rdist">${r.distanceText}</div>
+      <div class="rdesc">${r.desc}</div>`;
+    card.addEventListener('click',()=>{
+      selectRoute(i);
+      document.querySelectorAll('.rcard').forEach((c,j)=>{c.classList.toggle('sel',j===i);c.classList.toggle('gf',gf&&j===i)});
+    });
+    box.appendChild(card);
+  });
+
+  // Navigate button â opens Google Maps with waypoints from the selected route
+  const nav=document.createElement('a');
+  nav.className='nav-link '+(gf?'gf':'def');nav.target='_blank';
+  nav.innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg> Navigate`;
+  nav.href=buildNavURL();
+  nav.addEventListener('click',()=>{nav.href=buildNavURL()});
+  box.appendChild(nav);
+  box.classList.add('open');
+}
+
+function buildNavURL(){
+  const sel=currentRoutes[selectedIdx];
+  if(!sel)return '#';
+
+  const route=sel.route;
+  const leg=route.legs[0];
+  const steps=leg.steps;
+
+  // Pick key waypoints along the route to force Google Maps to follow our path.
+  // We sample major turning points spaced evenly (Google Maps URL supports up to ~8 waypoints).
+  const waypoints=[];
+  const totalDist=leg.distance.value;
+  const targetCount=Math.min(8, Math.max(3, Math.floor(totalDist/5000))); // 1 waypoint per ~5km, max 8
+  const interval=totalDist/targetCount;
+  let accumulated=0;
+  let nextTarget=interval;
+
+  for(let i=0;i<steps.length;i++){
+    accumulated+=steps[i].distance.value;
+    if(accumulated>=nextTarget&&waypoints.length<targetCount-1){
+      const loc=steps[i].end_location||steps[i].end_point;
+      if(loc)waypoints.push(`${loc.lat()},${loc.lng()}`);
+      nextTarget+=interval;
+    }
+  }
+
+  let url=`https://www.google.com/maps/dir/?api=1&origin=${startPlace.lat},${startPlace.lng}&destination=${endPlace.lat},${endPlace.lng}&travelmode=driving`;
+  if(waypoints.length>0){
+    url+=`&waypoints=${waypoints.join('|')}`;
+  }
+  // Pass avoid preferences
+  const avoid=[];
+  if(prefs.avoidHighways)avoid.push('highways');
+  if(prefs.avoidTolls)avoid.push('tolls');
+  if(avoid.length)url+=`&avoid=${avoid.join(',')}`;
+
+  return url;
+}
+
+// Enter key
+document.getElementById('endInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&startPlace&&endPlace)findRoutes();
+});
+
+// Init
+updateBranding();
+</script>
+
+<script async
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCb9UBZ2c9T1Yll_8c6fJjyyBnTviLt_Ug&libraries=places&callback=initMap">
+</script>
+</body>
+</html>
